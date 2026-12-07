@@ -1,0 +1,41 @@
+{
+  "timestamp": "2026-12-07T05:33:07.901795+00:00",
+  "config": {
+    "lib": "/tmp/libnwkvshim.so",
+    "model": "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "block": 64,
+    "n_blocks": 24,
+    "target_block": 14,
+    "kv_per_token": 57344.0,
+    "archive_bytes_before_recall": 3670016,
+    "archive_blocks_before_recall": 1
+  },
+  "recall_path": {
+    "prefetch_calls_during_recall": 0,
+    "recall_s": 22.597,
+    "assembly_blocks": 10,
+    "assembly_tokens": 640,
+    "measured_prefill_tps": 28.32,
+    "target_resident": true,
+    "engine_recomputed": 1,
+    "engine_prefetched": 0
+  },
+  "archive_read_path": {
+    "bytes": 4931584,
+    "resident_dispatch_s": 5e-06,
+    "archived_prefetch_s": 0.010354,
+    "archived_prefetch_runs_s": [
+      0.010354,
+      0.008512,
+      0.010705
+    ],
+    "transfer_s": 0.010349,
+    "derived_bytes_per_s": 476545270,
+    "raw_bytes_per_s": 476316515
+  },
+  "single_block_recompute": {
+    "ok": true,
+    "s": 21.045,
+    "tokens": 86
+  }
+}

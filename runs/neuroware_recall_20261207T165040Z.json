@@ -1,0 +1,55 @@
+{
+  "timestamp": "2026-12-07T16:50:40.954670+00:00",
+  "config": {
+    "block": 64,
+    "n_blocks": 24,
+    "hot_blocks": 8,
+    "target_block": 14,
+    "kv_per_token": 57344.0,
+    "model": "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    "lib": "/tmp/libnwkvshim.so"
+  },
+  "recall": {
+    "label": "in_window_prefetch",
+    "recall_s": 0.0007,
+    "recall_path": "prefetch",
+    "target_resident": true,
+    "resident_blocks": 24,
+    "resident_tokens": 1536,
+    "reply": "The throttle limit is 82 percent of nominal flow.",
+    "correct": true,
+    "target_in_hot": false,
+    "target_recalled": true
+  },
+  "assembly": {
+    "label": "tail_hole_assembly",
+    "recall_s": 22.6282,
+    "recall_path": "assembly",
+    "target_resident": true,
+    "resident_blocks": 10,
+    "resident_tokens": 640,
+    "reply": "The throttle limit is 82 percent of nominal flow.",
+    "correct": true,
+    "target_in_hot": false,
+    "target_recalled": true
+  },
+  "miss": {
+    "recall_s": 0.0,
+    "recall_path": "miss",
+    "target_resident": false,
+    "resident_blocks": 8,
+    "resident_tokens": 512,
+    "reply": "I don't know.",
+    "correct": true,
+    "target_in_hot": false,
+    "target_recalled": false
+  },
+  "simulator": {
+    "decision": "stream",
+    "per_block_recompute_s": 2.2545,
+    "per_block_stream_s": 0.0114,
+    "predicted_path_s": 0.0114,
+    "predicted_assembly_sum_s": 22.5452,
+    "sim_recalled": true
+  }
+}

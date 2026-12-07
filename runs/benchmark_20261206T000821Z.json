@@ -1,0 +1,155 @@
+{
+  "model": "qwen4-35b-a3b-uncensored:latest",
+  "base_url": "http://127.0.0.1:11434",
+  "hot_tokens": 256,
+  "recent_tokens": 120,
+  "block_tokens": 64,
+  "recall_blocks": 3,
+  "spec_paragraphs": 52,
+  "records": [
+    {
+      "scenario": "single",
+      "arm": "full",
+      "question": "What is the throttle limit?",
+      "expect": [
+        "82"
+      ],
+      "correct": true,
+      "reply": "The throttle limit is **82 percent of nominal flow**.",
+      "prompt_tokens": 1350,
+      "latency_s": 1.64,
+      "evicted_blocks": 0,
+      "recalled_blocks": 0,
+      "target_in_hot": null,
+      "target_recalled": null,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:07:58.238343+00:00"
+    },
+    {
+      "scenario": "single",
+      "arm": "rce",
+      "question": "What is the throttle limit?",
+      "expect": [
+        "82"
+      ],
+      "correct": true,
+      "reply": "The throttle limit is **82 percent of nominal flow**.\n\nThat came from the first archive block, alongside the other platform specs:\n\n- Purge valve cycle: every 47 seconds\n- Backup battery: 90 minutes of charge\n- Coolant loop: 50/50 propylene glycol mix\n- Firmware: 4.2.1, build 118\n\nThe service notes (001, 034\u2013040) are a separate set \u2014 they describe the secondary test rig's volume, temperature, and maintenance interval, not the throttle.",
+      "prompt_tokens": 422,
+      "latency_s": 3.55,
+      "evicted_blocks": 2,
+      "recalled_blocks": 3,
+      "target_in_hot": false,
+      "target_recalled": true,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:08:02.035583+00:00"
+    },
+    {
+      "scenario": "multi",
+      "arm": "full",
+      "question": "Which is higher, the throttle limit or the motor current limit?",
+      "expect": [
+        "throttle",
+        "82"
+      ],
+      "correct": true,
+      "reply": "They're not actually comparable \u2014 they're different kinds of quantity.\n\n- **Throttle limit:** 82% of nominal flow \u2014 a *percentage of volumetric flow rate*\n- **Motor current limit:** 32 amps \u2014 an *electrical current*\n\nSo \"which is higher\" doesn't have a well-defined answer without a conversion between them. To compare, you'd need:\n\n1. The **nominal flow rate** in whatever units the system uses (L/min, m\u00b3/h, etc.), so 82% becomes an absolute number\n2. A **flow-to-current relationship** for the motor/pump \u2014 e.g. a pump curve or a constant like amps per unit flow\n\nIf someone just compared the bare numbers, 82 > 32, but that's an artifact: 82 is a percentage (0.82 as a ratio) and 32 is an absolute current. Neither ordering means anything physically.\n\nWorth noting the spec doesn't state the nominal flow anywhere, and the service notes only give rig volumes, temperatures, and maintenance intervals \u2014 no flow rates or current draw. So the conversion isn't derivable from what's here.\n\nIf you have the nominal flow figure and the motor's current rating curve, I can work out which limit binds first.",
+      "prompt_tokens": 1359,
+      "latency_s": 7.28,
+      "evicted_blocks": 0,
+      "recalled_blocks": 0,
+      "target_in_hot": null,
+      "target_recalled": null,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:08:09.312396+00:00"
+    },
+    {
+      "scenario": "multi",
+      "arm": "rce",
+      "question": "Which is higher, the throttle limit or the motor current limit?",
+      "expect": [
+        "throttle",
+        "82"
+      ],
+      "correct": true,
+      "reply": "Strictly speaking, neither \u2014 they're not on the same scale.\n\n- **Throttle limit:** 82 percent of nominal flow (a percentage of a flow rate)\n- **Motor current limit:** 32 amps (an electrical current)\n\nSo 82 vs. 32 is a comparison of a dimensionless ratio against a current. To rank them you'd need the nominal flow figure and the motor's current-to-flow characteristic (e.g., a flow-vs-current curve or a pump constant), which aren't in the recalled spec set.\n\nIf the question was just \"which number is bigger,\" it's the motor current limit at 32 \u2014 but that's a unit mismatch, not a meaningful comparison.",
+      "prompt_tokens": 431,
+      "latency_s": 5.77,
+      "evicted_blocks": 3,
+      "recalled_blocks": 3,
+      "target_in_hot": false,
+      "target_recalled": true,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:08:15.346121+00:00"
+    },
+    {
+      "scenario": "distractor",
+      "arm": "full",
+      "question": "What is the motor current limit?",
+      "expect": [
+        "32",
+        "amp"
+      ],
+      "correct": true,
+      "reply": "The motor current limit is **32 amps**.",
+      "prompt_tokens": 1352,
+      "latency_s": 0.77,
+      "evicted_blocks": 0,
+      "recalled_blocks": 0,
+      "target_in_hot": null,
+      "target_recalled": null,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:08:16.113937+00:00"
+    },
+    {
+      "scenario": "distractor",
+      "arm": "rce",
+      "question": "What is the motor current limit?",
+      "expect": [
+        "32",
+        "amp"
+      ],
+      "correct": true,
+      "reply": "**32 amps.**\n\nThat's from the recalled spec block at the top of the archive \u2014 the same one that lists the 4,200 m max operating altitude, the 243.75 MHz beacon, the 1.8-second gear retraction, and the carbon-fiber-over-aluminum-foam hull.\n\nWorth flagging: everything I have on this system comes from those recalled archive entries. The service notes 001 and 034\u2013040 all describe the secondary test rig (varying volumes from 10 to 22 liters, temperatures 15\u201331 \u00b0C, maintenance intervals 5\u201313 hours), but nothing in the archive ties those notes back to the motor current limit or any other spec \u2014 so I can't tell you whether the current limit changes under any of those test conditions.",
+      "prompt_tokens": 424,
+      "latency_s": 4.83,
+      "evicted_blocks": 3,
+      "recalled_blocks": 3,
+      "target_in_hot": false,
+      "target_recalled": true,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:08:21.177274+00:00"
+    }
+  ],
+  "accuracy": {
+    "full": 1.0,
+    "rce": 1.0
+  },
+  "avg_prompt_tokens": {
+    "full": 1353.67,
+    "rce": 425.67
+  },
+  "avg_latency_s": {
+    "full": 3.23,
+    "rce": 4.72
+  },
+  "total_prompt_tokens": {
+    "full": 4061,
+    "rce": 1277
+  },
+  "target_in_hot_rce": [
+    false,
+    false,
+    false
+  ],
+  "target_recalled_rce": [
+    true,
+    true,
+    true
+  ]
+}

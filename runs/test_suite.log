@@ -1,0 +1,33 @@
+test_block_size_follows_kv_bytes_not_parameter_count (test_kv.BlockSizeTests.test_block_size_follows_kv_bytes_not_parameter_count) ... ok
+test_per_token_path_and_overhead (test_kv.CostModelTests.test_per_token_path_and_overhead) ... ok
+test_recall_new_block_from_text_archive (test_kv.KVBlockManagerTests.test_recall_new_block_from_text_archive) ... ok
+test_recall_prefetches_archived_block_and_answers (test_kv.KVBlockManagerTests.test_recall_prefetches_archived_block_and_answers) ... ok
+test_recall_uses_recompute_when_cheaper (test_kv.KVBlockManagerTests.test_recall_uses_recompute_when_cheaper) ... ok
+test_prefetch_recompute_and_text_recompute (test_kv.SimulatedEngineTests.test_prefetch_recompute_and_text_recompute) ... ok
+test_window_evicts_to_archive (test_kv.SimulatedEngineTests.test_window_evicts_to_archive) ... ok
+test_assembly_recompute_recall (test_kv_neuroware.NeuroWareBlockTierTests.test_assembly_recompute_recall)
+Recalling an evicted block rebuilds target+recent and matches a fresh prefill. ... ok
+test_block_matches_fifo_full_context (test_kv_neuroware.NeuroWareBlockTierTests.test_block_matches_fifo_full_context)
+The block tier must reproduce the FIFO tier token-for-token. ... ok
+test_in_window_evict_prefetch_restores_kv (test_kv_neuroware.NeuroWareBlockTierTests.test_in_window_evict_prefetch_restores_kv)
+Evicting a resident block and prefetching it back must not change the KV. ... ok
+test_stream_eviction_keeps_recent_resident (test_kv_neuroware.NeuroWareBlockTierTests.test_stream_eviction_keeps_recent_resident)
+With a window smaller than the prompt, the block tier archives the old blocks. ... ok
+test_append_splits_and_searches (test_rce.TestBlocks.test_append_splits_and_searches) ... ok
+test_get_and_tier (test_rce.TestBlocks.test_get_and_tier) ... ok
+test_recall_after_eviction (test_rce.TestE2E.test_recall_after_eviction) ... ok
+test_posts_messages (test_rce.TestOpenAIAdapter.test_posts_messages) ... ok
+test_break_even (test_rce.TestPolicy.test_break_even) ... ok
+test_recall_zero_returns_empty (test_rce.TestPolicy.test_recall_zero_returns_empty) ... ok
+test_trim_evicts_oldest_and_recall_finds_it (test_rce.TestPolicy.test_trim_evicts_oldest_and_recall_finds_it) ... ok
+test_jsonl_put_get_delete_search (test_tiers.BackendTests.test_jsonl_put_get_delete_search) ... ok
+test_memory_backend (test_tiers.BackendTests.test_memory_backend) ... ok
+test_sqlite_backend_fts (test_tiers.BackendTests.test_sqlite_backend_fts) ... ok
+test_capacity_demotes_warm_to_cold_to_long_term (test_tiers.TierMovementTests.test_capacity_demotes_warm_to_cold_to_long_term) ... /usr/lib/python3.13/json/encoder.py:252: ResourceWarning: unclosed database in <sqlite3.Connection object at 0x7f8fb0b9e200>
+  _iterencode = c_make_encoder(
+ResourceWarning: Enable tracemalloc to get the object allocation traceback
+ok
+test_hot_evicts_to_warm_and_keeps_recent_tail (test_tiers.TierMovementTests.test_hot_evicts_to_warm_and_keeps_recent_tail) ... ok
+test_pinned_block_stays_hot (test_tiers.TierMovementTests.test_pinned_block_stays_hot) ... ok
+test_persists_across_reopen (test_tiers.TierRecallTests.test_persists_across_reopen) ... ok
+test_recall_cross_tiers_and_get_promotes (test_tiers.TierRecallTests.test_recall_cross_tiers_and_get_promotes) ... 

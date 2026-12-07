@@ -1,0 +1,153 @@
+{
+  "model": "qwen4-35b-a3b-uncensored:latest",
+  "base_url": "http://127.0.0.1:11434",
+  "hot_tokens": 256,
+  "recent_tokens": 120,
+  "block_tokens": 64,
+  "recall_blocks": 3,
+  "spec_paragraphs": 53,
+  "records": [
+    {
+      "scenario": "single",
+      "arm": "full",
+      "question": "What is the throttle limit?",
+      "expect": [
+        "82"
+      ],
+      "correct": true,
+      "reply": "82 percent of nominal flow.",
+      "prompt_tokens": 1367,
+      "latency_s": 1.49,
+      "evicted_blocks": 0,
+      "recalled_blocks": 0,
+      "target_in_hot": null,
+      "target_recalled": null,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:09:04.503964+00:00"
+    },
+    {
+      "scenario": "single",
+      "arm": "rce",
+      "question": "What is the throttle limit?",
+      "expect": [
+        "82"
+      ],
+      "correct": true,
+      "reply": "82 percent of nominal flow.",
+      "prompt_tokens": 440,
+      "latency_s": 1.02,
+      "evicted_blocks": 1,
+      "recalled_blocks": 3,
+      "target_in_hot": false,
+      "target_recalled": true,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:09:05.748121+00:00"
+    },
+    {
+      "scenario": "multi",
+      "arm": "full",
+      "question": "Compare the throttle limit and the fuel reserve. Answer with exactly one word: higher or lower.",
+      "expect": [
+        "higher"
+      ],
+      "correct": true,
+      "reply": "Higher",
+      "prompt_tokens": 1384,
+      "latency_s": 0.95,
+      "evicted_blocks": 0,
+      "recalled_blocks": 0,
+      "target_in_hot": null,
+      "target_recalled": null,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:09:06.702210+00:00"
+    },
+    {
+      "scenario": "multi",
+      "arm": "rce",
+      "question": "Compare the throttle limit and the fuel reserve. Answer with exactly one word: higher or lower.",
+      "expect": [
+        "higher"
+      ],
+      "correct": true,
+      "reply": "Higher.",
+      "prompt_tokens": 399,
+      "latency_s": 1.4,
+      "evicted_blocks": 1,
+      "recalled_blocks": 3,
+      "target_in_hot": false,
+      "target_recalled": true,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:09:08.315796+00:00"
+    },
+    {
+      "scenario": "distractor",
+      "arm": "full",
+      "question": "What is the motor current limit?",
+      "expect": [
+        "32",
+        "amp"
+      ],
+      "correct": true,
+      "reply": "32 amps.",
+      "prompt_tokens": 1369,
+      "latency_s": 0.62,
+      "evicted_blocks": 0,
+      "recalled_blocks": 0,
+      "target_in_hot": null,
+      "target_recalled": null,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:09:08.935528+00:00"
+    },
+    {
+      "scenario": "distractor",
+      "arm": "rce",
+      "question": "What is the motor current limit?",
+      "expect": [
+        "32",
+        "amp"
+      ],
+      "correct": true,
+      "reply": "32 amps.",
+      "prompt_tokens": 442,
+      "latency_s": 0.99,
+      "evicted_blocks": 1,
+      "recalled_blocks": 3,
+      "target_in_hot": false,
+      "target_recalled": true,
+      "model": "qwen4-35b-a3b-uncensored:latest",
+      "base_url": "http://127.0.0.1:11434",
+      "timestamp": "2026-12-06T00:09:10.144265+00:00"
+    }
+  ],
+  "accuracy": {
+    "full": 1.0,
+    "rce": 1.0
+  },
+  "avg_prompt_tokens": {
+    "full": 1373.33,
+    "rce": 427.0
+  },
+  "avg_latency_s": {
+    "full": 1.02,
+    "rce": 1.14
+  },
+  "total_prompt_tokens": {
+    "full": 4120,
+    "rce": 1281
+  },
+  "target_in_hot_rce": [
+    false,
+    false,
+    false
+  ],
+  "target_recalled_rce": [
+    true,
+    true,
+    true
+  ]
+}
