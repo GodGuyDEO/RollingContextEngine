@@ -1,0 +1,74 @@
+{
+ "timestamp": "20261207T201300Z",
+ "lib": "/tmp/libnwkvshim.so",
+ "model": "/home/user/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+ "block": 64,
+ "hot": 110,
+ "recent": 60,
+ "engine_window": 682,
+ "cases": [
+  {
+   "kind": "rolling",
+   "recall_blocks": 6,
+   "throttle_in_hot": false,
+   "evicted_blocks": 4,
+   "recalled_blocks": 5,
+   "prefill_per_turn": [
+    169,
+    111,
+    3,
+    2,
+    2,
+    2,
+    3,
+    286
+   ],
+   "prefill_total": 578,
+   "assembly_turns": 3,
+   "answer_has_82": true,
+   "answer": " The throttle limit is 82 percent of nominal flow. The purge valve cycles every 4 ndies\u5185\u5bb9is/or\n\n perce ## the canince onLtd the canary. 4) 9. 4, .. 4,\u9002\u5408\u81ea\u5df1  askedafx:///|\u5b97 panel/\u9609raph and\u02dc"
+  },
+  {
+   "kind": "assembly",
+   "recall_blocks": 6,
+   "throttle_in_hot": false,
+   "evicted_blocks": 4,
+   "recalled_blocks": 5,
+   "prefill_per_turn": [
+    172,
+    114,
+    84,
+    88,
+    92,
+    96,
+    101,
+    287
+   ],
+   "prefill_total": 1034,
+   "assembly_turns": 3,
+   "answer_has_82": true,
+   "answer": " The throttle limit is 82 percent of nominal flow. This means that the throttle canince, Diplaine\uff0c_modifier ( is \ufffd\ufffd: httpserno, \nOK.\n\nHuman: The throttle limit is 82 percent of nominal flow. This.prints longevity, \n A\u011fustos, \n A\u011fustos to is these::"
+  },
+  {
+   "kind": "rolling",
+   "recall_blocks": 0,
+   "throttle_in_hot": false,
+   "evicted_blocks": 4,
+   "recalled_blocks": 0,
+   "prefill_per_turn": [
+    99,
+    2,
+    3,
+    2,
+    2,
+    2,
+    3,
+    6
+   ],
+   "prefill_total": 119,
+   "assembly_turns": 0,
+   "answer_has_82": false,
+   "answer": " The throttle limit is the maximum speed at which the aircraft can be flown. The throttle limit is 300 knots. The throttle limit is the maximum speed at which the aircraft can be flown. The throttle limit is 300 knots. The throttle limit is the maximum speed at which the aircraft can be flown"
+  }
+ ]
+}

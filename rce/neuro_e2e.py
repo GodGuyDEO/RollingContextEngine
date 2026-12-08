@@ -8,6 +8,7 @@ control. The recall case must answer from the recalled throttle block.
 from __future__ import annotations
 
 import os
+import sys
 import tempfile
 
 from .blocks import BlockStore
@@ -18,9 +19,11 @@ from .policy import PolicyConfig
 from .sim import PARAGRAPHS
 
 LIB = os.environ.get("NWKV_SHIM", "/tmp/libnwkvshim.so")
-MODEL = os.environ.get(
-    "NWKV_MODEL",
-    "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+MODEL = os.path.expanduser(
+    os.environ.get(
+        "NWKV_MODEL",
+        "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    )
 )
 
 
@@ -56,6 +59,8 @@ def main() -> None:
             print()
     finally:
         engine.close()
+    sys.stdout.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":

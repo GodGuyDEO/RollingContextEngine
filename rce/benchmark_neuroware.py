@@ -30,9 +30,11 @@ from rce.kv_neuroware import (NeuroWareKVBlockManager, NeuroWareKVEngine,
 from rce.sim import SimulatedAdapter
 
 LIB = os.environ.get("NWKV_SHIM", "/tmp/libnwkvshim.so")
-MODEL = os.environ.get(
-    "NWKV_MODEL",
-    "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+MODEL = os.path.expanduser(
+    os.environ.get(
+        "NWKV_MODEL",
+        "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    )
 )
 BLOCK = 64
 N_BLOCKS = 24
@@ -107,13 +109,18 @@ def _build_blocks() -> list[Block]:
         probe.close()
 
 
-def _recall_scenario(blocks: list[Block], *, tail_hole: bool, label: str) -> dict:
+def _recall_scenario(blocks: list[Block], *, tail_hole: bool, label: str,
+                     partial_recompute: bool = False,
+                     window: int | None = None) -> dict:
+    if window is None:
+        window = N_BLOCKS * BLOCK
     engine = NeuroWareKVEngine(
-        LIB, MODEL, BLOCK, N_BLOCKS * BLOCK, kv_bytes_per_token=KV_PER_TOKEN,
+        LIB, MODEL, BLOCK, window, kv_bytes_per_token=KV_PER_TOKEN,
         block_mode=True, backend="gl", max_pos=4096,
     )
     try:
         mgr = NeuroWareKVBlockManager(StubStore(blocks), _policy(), engine=engine)
+        mgr.partial_recompute = partial_recompute
         for b in blocks:
             mgr.ensure(b)
         target = blocks[TARGET_BLOCK]
@@ -127,7 +134,8 @@ def _recall_scenario(blocks: list[Block], *, tail_hole: bool, label: str) -> dic
         t0 = time.perf_counter()
         recalled = mgr.recall(target.id)
         recall_s = time.perf_counter() - t0
-        path = ("prefetch" if engine.stats["prefetched"] > pref
+        path = ("partial" if partial_recompute
+                else "prefetch" if engine.stats["prefetched"] > pref
                 else "assembly" if engine.stats["recomputed"] > rec else "unknown")
         resident = sorted(mgr.resident_text_blocks(), key=lambda b: b.start)
         messages = [{"role": "user", "content": b.text} for b in resident]
@@ -226,6 +234,8 @@ def main() -> None:
         raise SystemExit(f"missing shim/model: {LIB} {MODEL}")
     blocks = _build_blocks()
     real = _real_scenario(blocks)
+    partial = _recall_scenario(blocks, tail_hole=False, label="in_window_partial",
+                               partial_recompute=True, window=N_BLOCKS * BLOCK + BLOCK)
     asm = _assembly_scenario(blocks)
     miss = _miss_scenario(blocks)
     sim = _simulator_scenario(blocks)
@@ -234,6 +244,9 @@ def main() -> None:
     print(f"in-window recall : path={real['recall_path']} {real['recall_s']}s "
           f"resident={real['resident_blocks']} blocks/{real['resident_tokens']} tokens "
           f"correct={real['correct']}")
+    print(f"in-window partial: path={partial['recall_path']} {partial['recall_s']}s "
+          f"resident={partial['resident_blocks']} blocks/{partial['resident_tokens']} tokens "
+          f"correct={partial['correct']}")
     print(f"tail-hole recall : path={asm['recall_path']} {asm['recall_s']}s "
           f"assembly={asm['resident_blocks']} blocks/{asm['resident_tokens']} tokens "
           f"correct={asm['correct']}")
@@ -258,6 +271,7 @@ def main() -> None:
             "model": MODEL, "lib": LIB,
         },
         "recall": real, "assembly": asm, "miss": miss, "simulator": sim,
+        "partial": partial,
     }, indent=2))
     print(f"wrote {out_path}", flush=True)
     # The shim's GL backend can leave a non-daemon thread at exit; the work and

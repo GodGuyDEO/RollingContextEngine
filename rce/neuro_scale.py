@@ -21,9 +21,11 @@ from .policy import PolicyConfig
 from .sim import PARAGRAPHS
 
 LIB = os.environ.get("NWKV_SHIM", "/tmp/libnwkvshim.so")
-MODEL = os.environ.get(
-    "NWKV_MODEL",
-    "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+MODEL = os.path.expanduser(
+    os.environ.get(
+        "NWKV_MODEL",
+        "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    )
 )
 BLOCK = 64
 HOT = 110
@@ -40,7 +42,10 @@ def scripted_replies() -> dict[str, str]:
     either way, and the e2e covers real generation.
     """
     return {SPEC_TURN: "OK.", **{f: "OK." for f in FILLERS}}
-ENGINE_WINDOW = HOT + 3 * BLOCK + 128  # must cover the recalled assembly
+# Must cover the largest assembly the recall cases send: the hot window +
+# all recalled blocks + recent margin. The recalled blocks are the ones the
+# engine's contiguous slab must hold across the whole prompt.
+ENGINE_WINDOW = HOT + 6 * BLOCK + RECENT + 128  # 682 for recall_blocks=6
 
 
 def run(engine: NeuroWareKVEngine, recall_blocks: int, kind: str,
@@ -108,7 +113,10 @@ def main() -> None:
         json.dump({"timestamp": ts, "lib": LIB, "model": MODEL, "block": BLOCK,
                    "hot": HOT, "recent": RECENT, "engine_window": ENGINE_WINDOW,
                    "cases": cases}, f, indent=1)
-    print(f"evidence: {path}")
+    print(f"evidence: {path}", flush=True)
+    # The shim's GL backend can leave a non-daemon thread at exit; all handles
+    # are closed, so exit directly like the recall benchmark does.
+    os._exit(0)
 
 
 if __name__ == "__main__":

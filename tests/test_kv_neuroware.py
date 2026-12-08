@@ -20,9 +20,11 @@ from rce.kv_neuroware import (NeuroWareKVEngine, NeuroWareKVBlockManager,
                                  kv_bytes_per_token_for)
 
 LIB = os.environ.get("NWKV_SHIM", "/tmp/libnwkvshim.so")
-MODEL = os.environ.get(
-    "NWKV_MODEL",
-    "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+MODEL = os.path.expanduser(
+    os.environ.get(
+        "NWKV_MODEL",
+        "~/NeuroWeaver/models/qwen2.5-1.5b-instruct-q4_k_m.gguf",
+    )
 )
 BLOCK = 32
 N_BLOCKS = 6
@@ -72,6 +74,11 @@ def _prompt_ids(engine: NeuroWareKVEngine) -> list[int]:
 
 def _qa_ids(engine: NeuroWareKVEngine) -> list[int]:
     return engine.encode(QA)
+
+
+def _max_rel(a: list[float], b: list[float]) -> float:
+    mag = max(abs(x) for x in b) or 1.0
+    return max(abs(x - y) / mag for x, y in zip(a, b))
 
 
 def _new_engine(block_mode: bool, window_tokens: int) -> NeuroWareKVEngine:
@@ -140,6 +147,41 @@ class NeuroWareBlockTierTests(unittest.TestCase):
         finally:
             base.close()
             test.close()
+
+    def test_partial_recompute_preserves_kv(self):
+        """Evict an in-window target with a resident tail, rebuild it in place.
+
+        The manager's partial path must leave every logit bit-identical: the
+        tail stays resident, the target is prefetched from the archive and
+        rebuilt with the same resident context, and the position does not move.
+        """
+        eng = _new_engine(True, self.full_window)
+        try:
+            kv = eng.kv_bytes_per_token
+            mgr = NeuroWareKVBlockManager(_StubStore(self.blocks),
+                                         KVPolicy(block_bytes=BLOCK * int(kv),
+                                                  min_block_tokens=BLOCK,
+                                                  max_block_tokens=BLOCK,
+                                                  kv_bytes_per_token=kv),
+                                         engine=eng)
+            mgr.partial_recompute = True
+            for b in self.blocks:
+                mgr.ensure(b)
+            before = eng.logits()
+
+            target = self.blocks[2]
+            mgr.evict(target.id)
+            self.assertEqual(eng.get(target.id).state, "archived")
+            recalled = mgr.recall(target.id)
+            self.assertIsNotNone(recalled)
+            self.assertEqual(recalled.state, "resident")
+            self.assertEqual(eng.position(), sum(len(b.meta["token_ids"]) for b in self.blocks))
+
+            after = eng.logits()
+            self.assertEqual(_max_rel(after, before), 0.0,
+                             "partial recompute changed the KV")
+        finally:
+            eng.close()
 
     def test_stream_eviction_keeps_recent_resident(self):
         """With a window smaller than the prompt, the block tier archives the old blocks."""

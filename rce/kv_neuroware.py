@@ -36,6 +36,8 @@ DEFAULT_KV_BYTES_PER_TOKEN = 144_000.0
 # and overstates the 1.5B by 2.5x.
 KV_BYTES_PER_TOKEN_BY_MODEL = {
     "qwen2.5-1.5b": 57_344.0,
+    "qwen3.5-4b": 73_728.0,
+    "qwen3.5-9b": 147_456.0,
 }
 
 
@@ -85,7 +87,8 @@ class NeuroWareKVEngine:
         lib.nwkv_ensure_ids.restype = ctypes.c_int
         lib.nwkv_reset_ids.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int32), ctypes.c_int]
         lib.nwkv_reset_ids.restype = ctypes.c_int
-        for name in ("nwkv_prefetch", "nwkv_evict", "nwkv_recompute", "nwkv_is_resident",
+        for name in ("nwkv_prefetch", "nwkv_evict", "nwkv_recompute",
+                     "nwkv_recompute_keep_tail", "nwkv_is_resident",
                      "nwkv_is_archived", "nwkv_resident_starts", "nwkv_archived_starts",
                      "nwkv_block_tokens"):
             extra = ([ctypes.POINTER(ctypes.c_int), ctypes.c_int]
@@ -105,6 +108,8 @@ class NeuroWareKVEngine:
         lib.nwkv_generate.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_int32), ctypes.c_int,
                                      ctypes.c_int, ctypes.POINTER(ctypes.c_int32)]
         lib.nwkv_generate.restype = ctypes.c_int
+        lib.nwkv_logits.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_float), ctypes.c_int]
+        lib.nwkv_logits.restype = ctypes.c_int
 
     # -- low level ---------------------------------------------------------
 
@@ -156,6 +161,15 @@ class NeuroWareKVEngine:
             raise RuntimeError(self.last_error())
         self.history.extend(prompt_ids)
         return list(out[:got])
+
+    def logits(self) -> list[float]:
+        """Last-position logits from the most recent prefill/step."""
+        cap = 1 << 20
+        buf = (ctypes.c_float * cap)()
+        n = self.lib.nwkv_logits(self.h, buf, cap)
+        if n < 0:
+            raise RuntimeError(self.last_error())
+        return list(buf[:n])
 
     def reset(self) -> None:
         """Clear the KV and history (shim n=0 reset) before a fresh assembly prefill."""
@@ -226,6 +240,21 @@ class NeuroWareKVEngine:
         if start is None:
             return None
         if self.lib.nwkv_recompute(self.h, start) < 0:
+            return None
+        self.stats["recomputed"] += 1
+        return self._kv_block(kv_id)
+
+    def recompute_block_keep_tail(self, kv_id: str) -> KVBlock | None:
+        """Recompute one block in place, keeping the resident tail.
+
+        Used when the target is archived but the archive copy may be stale and
+        the tail is resident: prefetch the target, rebuild it with the same
+        resident context, and leave the tail alone.
+        """
+        start = self._start_by_text.get(kv_id)
+        if start is None:
+            return None
+        if self.lib.nwkv_recompute_keep_tail(self.h, start) < 0:
             return None
         self.stats["recomputed"] += 1
         return self._kv_block(kv_id)
@@ -321,6 +350,10 @@ class NeuroWareKVBlockManager(KVBlockManager):
     span the whole prompt.
     """
 
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.partial_recompute = False
+
     def recall(self, text_block_id: str):
         block = self.engine.get(text_block_id)
         if block is None:
@@ -334,11 +367,45 @@ class NeuroWareKVBlockManager(KVBlockManager):
         if block.state == "resident":
             return block
         if self._can_prefetch(block):
+            if self.partial_recompute and self._can_partial(block):
+                rebuilt = self.recompute_assembly_partial(text_block_id)
+                if rebuilt is not None:
+                    return rebuilt
             rebuilt = self.engine.prefetch_block(text_block_id)
             if rebuilt is not None:
                 return rebuilt
         rebuilt = self.engine.recompute_assembly(text_block_id)
         return rebuilt or block
+
+    def recompute_assembly_partial(self, text_block_id: str):
+        """Recompute one archived block in place, keeping the resident tail.
+
+        The target is prefetched from its archive slot, rebuilt with the same
+        resident context, and the tail is left resident. Use when the archive
+        copy may be stale and the tail is resident: the full assembly recompute
+        (target + tail) is the fallback, the partial recompute is correct and
+        cheaper when the target is the only block that needs rebuilding.
+        """
+        block = self.engine.get(text_block_id)
+        if block is None:
+            return None
+        if block.state == "resident":
+            return block
+        try:
+            order = self.engine._order
+            idx = order.index(text_block_id)
+        except ValueError:
+            return None
+        tail = order[idx + 1:]
+        context = order[:idx]
+        for t in tail + context:
+            other = self.engine.get(t)
+            if other is None or other.state != "resident":
+                return None
+        if self.engine.prefetch_block(text_block_id) is None:
+            return None
+        rebuilt = self.engine.recompute_block_keep_tail(text_block_id)
+        return rebuilt or self.engine.get(text_block_id)
 
     def _can_prefetch(self, block) -> bool:
         """True when the block and its tail are both inside the live window.
@@ -362,3 +429,23 @@ class NeuroWareKVBlockManager(KVBlockManager):
             if block.token_start < other.token_start < position and other.state != "resident":
                 return False
         return True
+
+    def _can_partial(self, block) -> bool:
+        """Partial recompute needs room to shift the tail without evicting context.
+
+        The engine's slab is contiguous and compacts on eviction. Bringing an
+        archived block back shifts every block after it right; if the slab is
+        full, the oldest blocks — which are exactly the context before the
+        target — are evicted first, and the in-place rebuild would run against
+        a missing prefix. Only when the slab has room for the whole block is
+        the tail-safe rebuild valid; otherwise the assembly recompute (which
+        re-prefills from the token history, not the slab) is the correct path.
+        """
+        if not self._can_prefetch(block):
+            return False
+        window = int(self.engine.window_tokens)
+        if window <= 0:
+            return True  # full-context slab: capacity is max_pos, not exposed
+        position = int(self.engine.position())
+        need = int(getattr(block, "tokens", self.engine.block_size) or self.engine.block_size)
+        return position + need <= window
